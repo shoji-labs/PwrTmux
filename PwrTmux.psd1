@@ -1,5 +1,5 @@
 #
-# Module manifest for module 'PwrWmux'
+# Module manifest for module 'PwrTmux'
 #
 #
 # Generated on: 8/2/2026
@@ -8,10 +8,10 @@
 @{
 
 # Script module or binary module file associated with this manifest.
-RootModule = 'PwrWmux.psm1'
+RootModule = 'PwrTmux.psm1'
 
 # Version number of this module.
-ModuleVersion = '1.0.0'
+ModuleVersion = '1.1.0'
 
 # Supported PSEditions
 # CompatiblePSEditions = @()
@@ -29,7 +29,7 @@ CompanyName = 'Shoji Labs'
 Copyright = 'Copyright (C) 2026 Shoji Labs'
 
 # Description of the functionality provided by this module
-Description = 'PowerShell front end for wmux so that `wmux run` returns objects instead of text.'
+Description = 'tmux for PowerShell. On Windows, tmux runs wmux, whose `wmux run` returns objects instead of text; elsewhere the real tmux is left alone.'
 
 # Minimum version of the PowerShell engine required by this module
 PowerShellVersion = '7.0'
@@ -94,13 +94,13 @@ PrivateData = @{
     PSData = @{
 
         # Tags applied to this module. These help with module discovery in online galleries.
-        Tags = 'wmux', 'terminal', 'session', 'conpty'
+        Tags = 'tmux', 'wmux', 'terminal', 'session', 'conpty'
 
         # A URL to the license for this module.
-        # LicenseUri = ''
+        LicenseUri = 'https://github.com/shoji-labs/PwrTmux/blob/main/LICENSE'
 
         # A URL to the main website for this project.
-        # ProjectUri = ''
+        ProjectUri = 'https://github.com/shoji-labs/PwrTmux'
 
         # A URL to an icon representing this module.
         # IconUri = ''

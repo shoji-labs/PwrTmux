@@ -3,7 +3,7 @@ name: wmux-sessions
 description: "Read when running commands in a persistent Windows terminal session via wmux, or when wmux output renders as a property dump, produces enormous CLIXML, or appears to hang. Covers why the module wraps wmux.exe in a function to deserialise CLIXML into objects, the run/-t session resolution, that deserialised objects keep properties but lose methods, the type re-tagging, the hard rule against raising -Depth on rich objects, and the Get-Command and Set-StrictMode gotchas."
 ---
 
-# PwrWmux - persistent terminal sessions
+# PwrTmux - persistent terminal sessions
 
 PowerShell front end for [wmux](https://github.com/shoji-labs/wmux), the Windows
 terminal session-persistence tool. Set `WMUX_SOURCE` to a wmux clone to fall
@@ -52,7 +52,7 @@ hour. It installs the release build (never a build output of the source tree)
 in `%LOCALAPPDATA%\Programs\wmux`, puts that directory first on the user PATH,
 and re-registers the default terminal from it when wmux is the default
 terminal. Running sessions keep the version they started with until they end.
-Set `$env:PWRWMUX_NO_UPDATE_CHECK` to skip the check.
+Set `$env:PWRTMUX_NO_UPDATE_CHECK` to skip the check.
 
 ## Behaviour worth knowing
 
