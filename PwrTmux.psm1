@@ -209,9 +209,9 @@ function Start-WmuxUpdateCheck {
     }
     $null = New-Item -ItemType Directory -Force (Split-Path $stamp)
     Set-Content -LiteralPath $stamp -Value (Get-Date -Format o)
-    $manifest = Join-Path $PSScriptRoot 'PwrWmux.psd1'
+    $manifest = Join-Path $PSScriptRoot 'PwrTmux.psd1'
     $null = Start-ThreadJob -Name WmuxUpdate -ScriptBlock {
-        $env:PWRWMUX_NO_UPDATE_CHECK = '1'
+        $env:PWRTMUX_NO_UPDATE_CHECK = '1'
         Import-Module $using:manifest
         Update-Wmux
     }
@@ -481,9 +481,10 @@ function wmux {
         -Depth $depth -TimeoutSeconds $timeout -Raw:$raw
 }
 
-# wmux answers to tmux's command names, so a program written for tmux runs
-# through this alias. A real tmux, where one is installed, is left alone.
-if (-not (Get-Command tmux -CommandType Application -ErrorAction Ignore)) {
+# On Windows, which has no native tmux, tmux is wmux: wmux answers to tmux's
+# command names, so a program written for tmux runs through this alias. On
+# macOS and Linux the real tmux is used, and nothing is aliased.
+if ($IsWindows -and -not (Get-Command tmux -CommandType Application -ErrorAction Ignore)) {
     Set-Alias -Name tmux -Value wmux
 }
 
@@ -491,6 +492,6 @@ Export-ModuleMember -Function wmux, Invoke-WmuxCommand, Get-WmuxSession, Get-Wmu
 
 # Keep this machine on the latest release. The check is a thread job, so the
 # import does not wait for the network.
-if ($IsWindows -and -not $env:PWRWMUX_NO_UPDATE_CHECK) {
+if ($IsWindows -and -not $env:PWRTMUX_NO_UPDATE_CHECK) {
     Start-WmuxUpdateCheck
 }
