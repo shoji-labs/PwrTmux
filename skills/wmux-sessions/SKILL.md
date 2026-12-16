@@ -45,10 +45,12 @@ wmux run -t test { Get-Process pwsh | Select-Object Id, WorkingSet64 }
 `-t` is optional: it falls back to `$env:WMUX_SESSION`, then to the only running
 session, and errors with the list when several are running.
 
-## This machine runs the latest release
+## This machine runs the newest release
 
 Importing the module starts `Update-Wmux` as a thread job, at most once an
-hour. It installs the release build (never a build output of the source tree)
+hour. It installs the newest release, a prerelease included (wmux keeps a
+release a prerelease until winget validates it, so GitHub's "latest" lags
+behind). It installs the release build (never a build output of the source tree)
 in `%LOCALAPPDATA%\Programs\wmux`, puts that directory first on the user PATH,
 and re-registers the default terminal from it when wmux is the default
 terminal. Running sessions keep the version they started with until they end.

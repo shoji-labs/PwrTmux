@@ -133,7 +133,7 @@ function Install-WmuxBinary {
 function Update-Wmux {
     <#
     .SYNOPSIS
-        Installs the latest released wmux, when it is newer than the one here.
+        Installs the newest released wmux, when it is newer than the one here.
 
     .DESCRIPTION
         Downloads the release build for this machine from GitHub into
@@ -141,6 +141,10 @@ function Update-Wmux {
         and points the default-terminal registration at it when wmux is the
         default terminal. Sessions that are running keep the version they
         were started with until they end.
+
+        The newest release counts even while it is a prerelease: wmux keeps a
+        release a prerelease until winget validates its pull request, which
+        says nothing about the build itself.
 
     .PARAMETER Force
         Install the latest release even when this one is as new.
@@ -153,7 +157,12 @@ function Update-Wmux {
 
     $directory = Get-WmuxInstallDirectory
     $exe = Join-Path $directory 'wmux.exe'
-    $release = Invoke-RestMethod -Uri "https://api.github.com/repos/$($script:WmuxRepository)/releases/latest" -Verbose:$false
+    # Invoke-RestMethod writes a JSON array as one object; the parentheses enumerate it.
+    $release = (Invoke-RestMethod -Uri "https://api.github.com/repos/$($script:WmuxRepository)/releases?per_page=30" -Verbose:$false) |
+        Where-Object { -not $_.draft -and $null -ne (($_.tag_name -replace '^v') -as [version]) } |
+        Sort-Object { [version]($_.tag_name -replace '^v') } -Descending |
+        Select-Object -First 1
+    if (-not $release) { throw "$($script:WmuxRepository) has no published release." }
     $latest = [version]($release.tag_name -replace '^v')
     $installed = Get-WmuxInstalledVersion -Path $exe
     Write-Verbose "Installed: $installed. Latest release: $latest."
