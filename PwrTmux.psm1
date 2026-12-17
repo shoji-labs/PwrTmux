@@ -101,6 +101,79 @@ function Update-WmuxDefaultTerminal {
     }
 }
 
+function Send-WmuxFileToRecycleBin {
+    <#
+    .SYNOPSIS
+        Moves a file to the Recycle Bin, never showing a dialog; whether it went.
+
+    .DESCRIPTION
+        SHFileOperation with FOF_ALLOWUNDO sends the file to the Recycle Bin;
+        FOF_NOERRORUI, FOF_SILENT and FOF_NOCONFIRMATION keep it from showing
+        anything, so a file still in use is reported, not asked about (the
+        shell's own move waits on a hidden "file in use" dialog).
+    #>
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param([Parameter(Mandatory)][string]$Path)
+
+    if (-not ('PwrWmux.RecycleBin' -as [type])) {
+        Add-Type -Namespace PwrWmux -Name RecycleBin -MemberDefinition @'
+[System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential, CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+public struct FileOperation
+{
+    public System.IntPtr Window;
+    public uint Function;
+    public string From;
+    public string To;
+    public ushort Flags;
+    public bool Aborted;
+    public System.IntPtr NameMappings;
+    public string ProgressTitle;
+}
+
+[System.Runtime.InteropServices.DllImport("shell32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+private static extern int SHFileOperation(ref FileOperation operation);
+
+public static bool Send(string path)
+{
+    const uint Delete = 3;
+    const ushort Silent = 0x4, NoConfirmation = 0x10, AllowUndo = 0x40, NoErrorUi = 0x400;
+    var operation = new FileOperation
+    {
+        Function = Delete,
+        From = path + "\0",   // a list of paths, ended by an empty one
+        Flags = Silent | NoConfirmation | AllowUndo | NoErrorUi,
+    };
+    return SHFileOperation(ref operation) == 0 && !operation.Aborted;
+}
+'@
+    }
+
+    [PwrWmux.RecycleBin]::Send($Path)
+}
+
+function Move-WmuxStaleCopyToRecycleBin {
+    <#
+    .SYNOPSIS
+        Sends the files earlier installs renamed aside to the Recycle Bin.
+        One a running wmux still has loaded is kept for the next run.
+    #>
+    [CmdletBinding(SupportsShouldProcess)]
+    param([Parameter(Mandatory)][string]$Directory)
+
+    foreach ($stale in Get-ChildItem -LiteralPath $Directory -Filter 'wmux*.old.*' -ErrorAction Ignore) {
+        if (-not $PSCmdlet.ShouldProcess($stale.FullName, 'Move to the Recycle Bin')) {
+            continue
+        }
+        if (Send-WmuxFileToRecycleBin -Path $stale.FullName) {
+            Write-Verbose "Moved $($stale.Name) to the Recycle Bin."
+        }
+        else {
+            Write-Verbose "Kept $($stale.Name): in use."
+        }
+    }
+}
+
 function Install-WmuxBinary {
     <#
     .SYNOPSIS
@@ -108,8 +181,8 @@ function Install-WmuxBinary {
 
     .DESCRIPTION
         A file a running wmux has loaded cannot be overwritten, but it can be
-        renamed: the sessions that run go on from the old file, which the
-        next update removes.
+        renamed: the sessions that run go on from the old file, which a later
+        update sends to the Recycle Bin once nothing has it loaded.
     #>
     [CmdletBinding()]
     param(
@@ -124,7 +197,9 @@ function Install-WmuxBinary {
     if (Test-Path -LiteralPath $target) {
         $base = [IO.Path]::GetFileNameWithoutExtension($name)
         $extension = [IO.Path]::GetExtension($name)
-        Rename-Item -LiteralPath $target -NewName "$base.$ReplacedVersion.$PID.old$extension"
+        # An install without a version is named without one (wmux.4242.old.exe).
+        $aside = (@($base, $ReplacedVersion, $PID, 'old') | Where-Object { $_ }) -join '.'
+        Rename-Item -LiteralPath $target -NewName "$aside$extension"
     }
     Copy-Item -LiteralPath $Source -Destination $target
     Write-Verbose "Installed '$target'."
@@ -177,8 +252,7 @@ function Update-Wmux {
             Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $archive -Verbose:$false
             Expand-Archive -LiteralPath $archive -DestinationPath $scratch -Force
             $null = New-Item -ItemType Directory -Force $directory
-            Get-ChildItem -LiteralPath $directory -Filter 'wmux*.old.*' |
-                Remove-Item -Force -ErrorAction Ignore
+            Move-WmuxStaleCopyToRecycleBin -Directory $directory
             # wmux-panes.dll draws panes; releases before panes have none.
             foreach ($name in 'wmux.exe', 'wmux-panes.dll') {
                 $built = Get-ChildItem -LiteralPath $scratch -Recurse -Filter $name | Select-Object -First 1
