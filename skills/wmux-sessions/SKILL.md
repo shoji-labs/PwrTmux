@@ -56,6 +56,35 @@ and re-registers the default terminal from it when wmux is the default
 terminal. Running sessions keep the version they started with until they end.
 Set `$env:PWRTMUX_NO_UPDATE_CHECK` to skip the check.
 
+## Write `tmux`, not `wmux`, in cross-platform code
+
+wmux installs a `tmux.exe` beside `wmux.exe` and answers to tmux's command
+names and flags (`ls -F '#{session_name}:#{session_attached}'`, `attach -t`,
+`new-session`, `has-session -t`, `split-window -h`). Code that must also run
+on Linux or macOS - the profile, scripts, anything shared - calls `tmux` and
+stays one code path. Use `wmux`-only commands (`run`, `send`, `capture`,
+`default-host`) only in Windows-only code.
+
+Inside a pane wmux sets `TMUX`, `TMUX_PANE` and `WMUX_SESSION`, so the usual
+`$env:TMUX` test for "already inside tmux" works on every platform.
+`wmux new` has no `-A`: to reuse a session, list with `ls -F` and `attach -t`,
+else `new-session`.
+
+## Starting every terminal tab in tmux
+
+The profile (`Microsoft.PowerShell_profile.ps1`) carries a block that does what
+`exec tmux new -A` in a `.bashrc` does: it reattaches the first session nobody
+is viewing, else starts a new one, and closes the tab when tmux exits cleanly.
+It sits after the profile's `IsInputRedirected`/`IsOutputRedirected` guard, so
+a pwsh started by a program (Claude's MCP session, a script) never reaches it,
+and it skips when `$env:TMUX` is set. `$env:PWR_NO_AUTO_TMUX = 1` turns it off.
+It works but is **commented out for now** at the user's request; do not enable
+it unasked.
+
+A program already running in a terminal cannot be moved into a session later:
+Windows has no `reptyr`, and a process's console is fixed at creation. Start
+the program inside tmux, or resume it there (`claude --resume`).
+
 ## Behaviour worth knowing
 
 **Objects are deserialised, not live.** `dir` yields `FileInfo`-shaped property
