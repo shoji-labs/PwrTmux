@@ -51,9 +51,15 @@ function Get-WmuxInstalledVersion {
     param([Parameter(Mandatory)][string]$Path)
 
     if (-not (Test-Path -LiteralPath $Path)) { return }
-    # `wmux --version` prints "wmux 0.11.0".
+    # `wmux --version` prints "wmux 0.11.0", or for a build of the source
+    # "wmux 1.0.0-11d37f-x64rel": that one counts as the release it was built
+    # on, so a release as new does not replace it. A version that does not
+    # parse would read as none installed, and have any release replace it.
     $words = "$(& $Path --version)" -split '\s+'
-    [version]$words[-1]
+    if ($words[-1] -notmatch '^\d+(\.\d+){1,3}') {
+        throw "'$Path --version' printed '$($words -join ' ')', which names no version."
+    }
+    [version]$Matches[0]
 }
 
 function Add-WmuxUserPath {
