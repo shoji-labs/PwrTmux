@@ -232,8 +232,11 @@ function Update-Wmux {
 
     .EXAMPLE
         Update-Wmux -Verbose
+
+    .LINK
+        https://shoji-labs.github.io/docs/pwrtmux/update-wmux
     #>
-    [CmdletBinding(SupportsShouldProcess)]
+    [CmdletBinding(SupportsShouldProcess, HelpUri = 'https://shoji-labs.github.io/docs/pwrtmux/update-wmux')]
     param([switch]$Force)
 
     $directory = Get-WmuxInstallDirectory
@@ -310,8 +313,11 @@ function Get-WmuxExecutable {
     <#
     .SYNOPSIS
         Locates wmux.exe: the release Update-Wmux installed, else PATH.
+
+    .LINK
+        https://shoji-labs.github.io/docs/pwrtmux/get-wmuxexecutable
     #>
-    [CmdletBinding()]
+    [CmdletBinding(HelpUri = 'https://shoji-labs.github.io/docs/pwrtmux/get-wmuxexecutable')]
     param()
 
     if ($script:WmuxExe -and (Test-Path -LiteralPath $script:WmuxExe)) {
@@ -354,8 +360,11 @@ function Get-WmuxSession {
     <#
     .SYNOPSIS
         Lists running wmux sessions as objects.
+
+    .LINK
+        https://shoji-labs.github.io/docs/pwrtmux/get-wmuxsession
     #>
-    [CmdletBinding()]
+    [CmdletBinding(HelpUri = 'https://shoji-labs.github.io/docs/pwrtmux/get-wmuxsession')]
     param()
 
     $exe = Get-WmuxExecutable
@@ -476,8 +485,11 @@ function Invoke-WmuxCommand {
 
     .EXAMPLE
         wmux run -t test dir | Where-Object Length -gt 10kb
+
+    .LINK
+        https://shoji-labs.github.io/docs/pwrtmux/invoke-wmuxcommand
     #>
-    [CmdletBinding()]
+    [CmdletBinding(HelpUri = 'https://shoji-labs.github.io/docs/pwrtmux/invoke-wmuxcommand')]
     [Alias('iwmux')]
     param(
         [Alias('t')]
@@ -528,8 +540,11 @@ function wmux {
 
     .EXAMPLE
         wmux run -t test { Get-Process pwsh } | Select-Object Id, WorkingSet64
+
+    .LINK
+        https://shoji-labs.github.io/docs/pwrtmux/wmux
     #>
-    [CmdletBinding()]
+    [CmdletBinding(HelpUri = 'https://shoji-labs.github.io/docs/pwrtmux/wmux')]
     param([Parameter(ValueFromRemainingArguments)][object[]]$Arguments)
 
     if (-not $Arguments -or $Arguments.Count -eq 0) {
